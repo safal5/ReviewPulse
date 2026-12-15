@@ -157,6 +157,12 @@ export const api = {
       products: data.products.map(normalizeProductSummary),
     };
   },
+  flaggedProducts: async () => {
+    const data = await fetchJson<{ flaggedProducts: string[] }>(
+      "/api/products/flagged",
+    );
+    return data.flaggedProducts;
+  },
   product: async (productId: string) => {
     const data = await fetchJson<RawProductDetail>(
       `/api/products/${encodeURIComponent(productId)}`,

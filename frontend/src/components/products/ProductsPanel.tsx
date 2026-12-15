@@ -9,11 +9,17 @@ type ViewMode = "grid" | "table";
 
 export function ProductsPanel({
   products,
+  flaggedProductIds,
+  flaggedError,
+  flaggedLoading,
   loading,
   error,
   onSelectProduct,
 }: {
   products: ProductSummary[];
+  flaggedProductIds: string[];
+  flaggedError: string | null;
+  flaggedLoading: boolean;
   loading: boolean;
   error: string | null;
   onSelectProduct: (id: string) => void;
@@ -21,6 +27,8 @@ export function ProductsPanel({
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [showFlaggedOnly, setShowFlaggedOnly] = useState(false);
+  const flaggedIdSet = useMemo(() => new Set(flaggedProductIds), [flaggedProductIds]);
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(products.map((p) => p.category))).sort();
@@ -32,7 +40,9 @@ export function ProductsPanel({
     return products.filter((p) => {
       const matchesCategory =
         selectedCategory === "All" || p.category === selectedCategory;
-      if (!matchesCategory) return false;
+      const matchesFlagged =
+        !showFlaggedOnly || flaggedIdSet.has(p.productId);
+      if (!matchesCategory || !matchesFlagged) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -41,7 +51,11 @@ export function ProductsPanel({
         (p.topComplaint?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [products, query, selectedCategory]);
+  }, [products, query, selectedCategory, showFlaggedOnly, flaggedIdSet]);
+  const productsWithFlagStatus = filteredProducts.map((product) => ({
+    ...product,
+    flagged: flaggedIdSet.has(product.productId),
+  }));
 
   const stats = useMemo(() => {
     const rated = products.filter((p) => p.metrics.avgRating != null);
@@ -135,6 +149,17 @@ export function ProductsPanel({
         </div>
 
         <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setShowFlaggedOnly((current) => !current)}
+            aria-pressed={showFlaggedOnly}
+            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${showFlaggedOnly
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+          >
+            Flagged{flaggedLoading ? "…" : ` (${flaggedProductIds.length})`}
+          </button>
           <div className="flex flex-wrap items-center gap-1.5">
             {categories.map((cat) => {
               const active = selectedCategory === cat;
@@ -187,7 +212,13 @@ export function ProductsPanel({
         </div>
       )}
 
-      {loading ? (
+      {showFlaggedOnly && flaggedError && (
+        <div className="rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          Could not load flagged products: {flaggedError}
+        </div>
+      )}
+
+      {loading || (showFlaggedOnly && flaggedLoading) ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <Skeleton key={index} className="h-[340px] rounded-2xl" />
@@ -195,15 +226,17 @@ export function ProductsPanel({
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
-          {products.length === 0
+          {showFlaggedOnly && !flaggedError
+            ? "No flagged products found."
+            : products.length === 0
             ? "No products returned by the backend yet."
             : "No products match your search or category filter."}
         </div>
       ) : viewMode === "table" ? (
-        <ProductsTable products={filteredProducts} onSelect={onSelectProduct} />
+        <ProductsTable products={productsWithFlagStatus} onSelect={onSelectProduct} />
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProducts.map((product) => (
+          {productsWithFlagStatus.map((product) => (
             <ProductCard
               key={product.productId}
               product={product}

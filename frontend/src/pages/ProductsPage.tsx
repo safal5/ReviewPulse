@@ -5,13 +5,23 @@ import { ProductsPanel } from "../components/products/ProductsPanel";
 import { useProductsList } from "../hooks/useProductsList";
 
 export function ProductsPage() {
-  const { products, loading, error } = useProductsList();
+  const {
+    products,
+    flaggedProductIds,
+    flaggedError,
+    flaggedLoading,
+    loading,
+    error,
+  } = useProductsList();
   const navigate = useNavigate();
 
   return (
     <AppShell header={<AppHeader />}>
       <ProductsPanel
         products={products}
+        flaggedProductIds={flaggedProductIds}
+        flaggedError={flaggedError}
+        flaggedLoading={flaggedLoading}
         error={error}
         loading={loading}
         onSelectProduct={(productId) =>

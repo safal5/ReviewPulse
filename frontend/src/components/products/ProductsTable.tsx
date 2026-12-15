@@ -50,6 +50,11 @@ export function ProductsTable({
                       <p className="font-mono text-xs text-muted-foreground">
                         {product.productId}
                       </p>
+                      {product.flagged && (
+                        <Badge variant="secondary" className="mt-1 text-[10px]">
+                          Flagged
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </td>

@@ -1,14 +1,16 @@
-import { Router } from 'express';
-import { queryDatabricks } from '../databricks/sql.js';
-import { catalog } from '../config.js';
-import { computeHealthStatus } from '../health/rules.js';
-import { getFlaggedProductIds, isProductFlagged, setProductAsFlaggedProduct } from '../services/flags.js';
-import { getProductInsights } from '../services/brief.js';
-import { parseComplaintCategory } from '../utils/complaintCategory.js';
-
+import { Router } from "express";
+import { queryDatabricks } from "../databricks/sql.js";
+import { catalog } from "../config.js";
+import { computeHealthStatus } from "../health/rules.js";
+import {
+  getFlaggedProductIds,
+  isProductFlagged,
+  setProductAsFlaggedProduct,
+} from "../services/flags.js";
+import { getProductInsights } from "../services/brief.js";
+import { parseComplaintCategory } from "../utils/complaintCategory.js";
 
 export const productsRouter = Router();
-
 
 type MetricsRow = {
   review_count: number | null;
@@ -30,8 +32,8 @@ type ProductRow = {
 };
 
 type CategoryCountRow = {
-  complaint_category: string,
-  cnt: number,
+  complaint_category: string;
+  cnt: number;
 };
 
 type SentimentCountRow = {
@@ -54,11 +56,9 @@ function buildProductMetrics(row: MetricsRow | undefined) {
   const healthStatus = computeHealthStatus(productMetrics);
   return {
     metrics: productMetrics,
-    health: { status: healthStatus }
-  }
+    health: { status: healthStatus },
+  };
 }
-
-
 
 const METRICS_SUBQUERY = `
 select 
@@ -71,7 +71,7 @@ inner join ${catalog}.core.enriched_reviews enriched on review.review_id=enriche
 group by review.product_id
 `;
 
-productsRouter.get('/', async (req, res) => {
+productsRouter.get("/", async (req, res) => {
   try {
     const productRows = await queryDatabricks<ProductListRow>(`
   select product.product_id,
@@ -92,7 +92,6 @@ productsRouter.get('/', async (req, res) => {
           order by name
   `);
 
-
     res.json({
       products: productRows.map((product) => ({
         productId: product.product_id,
@@ -100,19 +99,31 @@ productsRouter.get('/', async (req, res) => {
         category: product.category,
         topComplaint: parseComplaintCategory(product.top_complaint),
         ...buildProductMetrics(product),
-        flagged: false
+        flagged: false,
       })),
-
     });
-
-  }
-
-  catch (error) {
-    error instanceof Error ? res.status(500).json({ error: error.message }) : res.status(500).json({ error: 'Unknown error' });
+  } catch (error) {
+    error instanceof Error
+      ? res.status(500).json({ error: error.message })
+      : res.status(500).json({ error: "Unknown error" });
   }
 });
 
-productsRouter.get('/:productId', async (req, res) => {
+productsRouter.get("/flagged", async (req, res) => {
+  try {
+    const flaggedProducts = await getFlaggedProductIds();
+    res.json({ flaggedProducts });
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Failed to load flagged products";
+    res.status(500).json({ error: message });
+  }
+});
+
+
+productsRouter.get("/:productId", async (req, res) => {
   const { productId } = req.params;
   try {
     const [
@@ -191,10 +202,10 @@ productsRouter.get('/:productId', async (req, res) => {
       nextStep: productInsights.nextStep,
       highlightReview: highlightReviewRow
         ? {
-          text: highlightReviewRow.text,
-          rating: Number(highlightReviewRow.rating),
-          sentiment: highlightReviewRow.sentiment,
-        }
+            text: highlightReviewRow.text,
+            rating: Number(highlightReviewRow.rating),
+            sentiment: highlightReviewRow.sentiment,
+          }
         : null,
       topComplaint: categoryRows[0]
         ? (parseComplaintCategory(categoryRows[0].complaint_category) ??
@@ -213,7 +224,9 @@ productsRouter.get('/:productId', async (req, res) => {
       })),
     });
   } catch (error) {
-    error instanceof Error ? res.status(500).json({ error: error.message }) : res.status(500).json({ error: 'Unknown error' });
+    error instanceof Error
+      ? res.status(500).json({ error: error.message })
+      : res.status(500).json({ error: "Unknown error" });
   }
 });
 
@@ -229,17 +242,6 @@ productsRouter.put("/:productId/flag", async (req, res) => {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to load products";
-    res.status(500).json({ error: message });
-  }
-});
-
-productsRouter.get("/flagged", async (req, res) => {
-  try {
-    const flaggedProducts = await getFlaggedProductIds();
-    res.json({ flaggedProducts });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to load flagged products";
     res.status(500).json({ error: message });
   }
 });
