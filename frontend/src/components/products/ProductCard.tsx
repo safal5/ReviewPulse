@@ -36,7 +36,6 @@ export function ProductCard({
         <ProductImage
           productId={product.productId}
           name={product.name}
-          category={product.category}
           imageUrl={product.imageUrl}
           className="size-full transition-transform duration-300 group-hover:scale-105"
         />

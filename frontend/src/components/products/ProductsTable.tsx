@@ -39,7 +39,6 @@ export function ProductsTable({
                       <ProductImage
                         productId={product.productId}
                         name={product.name}
-                        category={product.category}
                         imageUrl={product.imageUrl}
                       />
                     </div>

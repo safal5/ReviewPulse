@@ -50,7 +50,6 @@ export function ProductDetailView({
               <ProductImage
                 productId={product.productId}
                 name={product.name}
-                category={product.category}
                 imageUrl={product.imageUrl}
                 className="size-full"
               />

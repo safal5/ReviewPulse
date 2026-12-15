@@ -5,13 +5,11 @@ import { resolveProductPhoto } from "../../lib/productImages";
 export function ProductImage({
   productId,
   name,
-  category,
   imageUrl,
   className = "size-full",
 }: {
   productId: string;
   name: string;
-  category: string;
   imageUrl?: string | null;
   className?: string;
 }) {
